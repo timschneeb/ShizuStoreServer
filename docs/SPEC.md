@@ -1084,8 +1084,8 @@ Two live list entries can point at the same source repository (its release
 carries several of the catalog's apps, for example the lemmy and mastodon
 redirect clients). They must not mirror each other: a package already served
 by a sibling entry, or by one of its variants, is never created as a variant
-of this entry, because a second `apps` row for one package would overwrite the
-first on install and split the catalog's health snapshot. A variant whose
+of this entry, because the sibling already serves those builds and mirroring
+them would only duplicate health and enrichment work. A variant whose
 package a sibling's own row serves is pruned and tombstoned like any vanished
 variant; when two siblings both mirrored one unlisted package before this
 rule existed, the lower root id keeps it and the other prunes, so repeated
@@ -1170,6 +1170,24 @@ are applied, so the phone build stays the offered candidate; a package
 that only ships a TV or Wear build is kept, because then that form
 factor is the app. The filter is grouped by package, so one package's
 phone build never suppresses another package's watch-only variant.
+
+#### Duplicate packages across listings
+
+The catalog identifies an entry by `slug`, not by package name. Two
+separate list entries, including entries on different repositories, may
+serve the same package name when they are forks or rebrands. Both rows
+stay live and are served with their own slug and downloads. The client
+opens details by slug and uses the installed signing certificate to
+decide which listing is installed. Android still allows only one
+installed copy per package: builds signed with the same key replace
+each other, while a build signed with a different key fails until the
+installed app is uninstalled. The server surfaces the collision as the
+operator warning `duplicate_package` in `GET /v1/issues`, including
+whether the members share a signing key or differ. It never hides a
+listing merely because its package is already served by another entry.
+Intra-entry and sibling-repository mirroring stays pruned as described
+above because that duplication is redundant, not because package names
+must be globally unique.
 
 ### 5.3 Shizuku-permission gate
 
@@ -1494,7 +1512,9 @@ non-excluded row currently carrying `last_error`, quality rows from
 `CatalogHealthCheck` (missing license/description/icon, non-http
 entry or source URL, direct-APK rows without package name or primary
 download, never-checked or twice-window-stale rows, duplicate
-canonical packages across live listings, primary downloads older
+canonical packages across live listings with the same-key,
+different-key, mixed or unknown signing relationship called out,
+primary downloads older
 than the newest recorded stable version, with prerelease history
 and same-version-name (multi-ABI) rows ignored; the encoding has so
 far only been seen in some Flutter apps; excluded rows are
@@ -1817,6 +1837,12 @@ all environments; Scalar UI is development-only.
   and never switch a user between signatures.
 - `apps.url` is not an identity - always key on
   `(listing, url, category)`.
+- A catalog entry is identified by `slug`; a package name is not unique.
+  Separate forks may serve the same package and both stay listed. Android
+  permits one install per package, and the signing key decides whether an
+  install replaces or conflicts; clients resolve installed state by package
+  plus certificate, never by package alone. `duplicate_package` is an
+  operator warning, not a reason to hide a listing automatically.
 - Identity survives URL moves: an entry that changes its repo URL keeps
   its row, id, slug, install stats and overrides through adoption, and a
   slug is never minted as `-2` while a live row holds it. Ambiguity

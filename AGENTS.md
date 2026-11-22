@@ -26,6 +26,8 @@ dotnet test tests/ShizuAppStoreServer.Web.Tests/ShizuAppStoreServer.Web.Tests.cs
 - Verify against real code and real artifacts; never guess formats or behavior.
 - Concise comments (WHY, not WHAT). No em-dashes in code, comments, or docs.
 - Forge-first; variant data never alters the primary outcome; `apps.url` is not identity.
+  `apps.slug` is the catalog identity; package names are not unique, so never hide
+  or merge two listings just because they share one.
 - Update the affected docs (`docs/SPEC.md`) in the same pass.
 - Keep `docs/listing-and-metadata.md` current: any change to how apps are discovered, enriched, scheduled or displayed updates it in the same pass.
 - Deploy after every completed change, without being asked: storefront

@@ -157,6 +157,23 @@ groups analyzed APKs by their application label:
   repository, give each entry its own URL (for example its Izzy package page)
   so each one binds the right package.
 
+#### Duplicate package names across listings
+
+The catalog identifies an entry by its slug, not by its package name. Two
+separate list entries, including entries on different repositories, may
+legitimately serve the same package name when one is a fork or rebrand of the
+other. Both listings stay published with their own name, description,
+screenshots and downloads. Keep the `downloads[]` signature metadata accurate:
+the client uses the installed signing certificate to tell which listing is
+installed and which candidate can update it.
+
+Android allows only one installed copy per package. Builds signed with the same
+key replace each other like a normal update; a build signed with a different key
+fails until the user uninstalls the installed app. `GET /v1/issues` reports the
+collision as `duplicate_package` and states whether the members share a signing
+key, use different keys, are mixed, or lack enough signature data to tell. That
+finding is for operator awareness, not a reason to hide one of the entries.
+
 TV and Wear builds are dropped when the same package also ships a phone build.
 A package that only ships a TV or Wear build is kept, because then that form
 factor is the app.

@@ -229,7 +229,58 @@ public sealed class CatalogHealthCheckTests : IDisposable
         Assert.Equal(2, duplicates.Count);
         Assert.Contains(duplicates, i => i.Slug == "island" && i.Message.Contains("'com-oasisfeng-island'"));
         Assert.Contains(duplicates, i => i.Slug == "com-oasisfeng-island" && i.Message.Contains("'island'"));
+        Assert.Contains(duplicates, i => i.Message.Contains("Signing keys are not known"));
         Assert.DoesNotContain(duplicates, i => i.Slug == "tuner");
+    }
+
+    [Fact]
+    public async Task DuplicatePackageReportsWhetherSigningKeysMatch()
+    {
+        var category = Category();
+        var sameA = HealthyApp(category, "same-a");
+        sameA.PackageName = "com.example.same";
+        AddSignature(sameA, "com.example.same", "aaaa", "1111");
+        var sameB = HealthyApp(category, "same-b");
+        sameB.PackageName = "com.example.same";
+        AddSignature(sameB, "com.example.same", "aaaa", "1111");
+
+        var differentA = HealthyApp(category, "different-a");
+        differentA.PackageName = "com.example.different";
+        AddSignature(differentA, "com.example.different", "aaaa", "1111");
+        var differentB = HealthyApp(category, "different-b");
+        differentB.PackageName = "com.example.different";
+        AddSignature(differentB, "com.example.different", "bbbb", "2222");
+
+        _db.Apps.AddRange(sameA, sameB, differentA, differentB);
+        await _db.SaveChangesAsync();
+
+        var issues = await CatalogHealthCheck.CheckAsync(_db, T0.AddHours(1), Window);
+
+        var duplicates = issues.Where(i => i.Rule == CatalogHealthCheck.DuplicatePackage).ToList();
+        Assert.Equal(4, duplicates.Count);
+        Assert.All(
+            duplicates.Where(i => i.Slug.StartsWith("same-", StringComparison.Ordinal)),
+            issue => Assert.Contains("share a signing key", issue.Message));
+        Assert.All(
+            duplicates.Where(i => i.Slug.StartsWith("different-", StringComparison.Ordinal)),
+            issue => Assert.Contains("different keys", issue.Message));
+    }
+
+    private static void AddSignature(App app, string packageName, string sha256, string md5)
+    {
+        app.Downloads.Add(new AppDownload
+        {
+            PackageName = packageName,
+            Source = SourceKind.GitHub,
+            ApkUrl = $"https://example.com/{app.Slug}.apk",
+            SigKey = sha256,
+            SigSha256 = sha256,
+            SigMd5 = md5,
+            IsPrimary = true,
+            VersionCode = 1,
+            VersionName = "1.0",
+            ResolvedAt = T0,
+        });
     }
 
     [Fact]

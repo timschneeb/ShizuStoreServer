@@ -199,6 +199,12 @@ example to keep a custom reason on an entry excluded by the Shizuku gate.
 is set, visibility rows stay pending and apply once the unlist or archive goes
 away.
 
+A package name shared with another entry is not a reason to hide either listing.
+Forks may legitimately serve the same package; the client keys details on the
+slug and uses signing keys to resolve which one is installed. Use this workflow
+for abandoned, redundant or broken entries, not for a `duplicate_package`
+quality warning alone.
+
 ### Override screenshots for one app
 
 `screenshots` takes a newline-separated list of URLs; an empty value clears all
