@@ -1181,13 +1181,12 @@ opens details by slug and uses the installed signing certificate to
 decide which listing is installed. Android still allows only one
 installed copy per package: builds signed with the same key replace
 each other, while a build signed with a different key fails until the
-installed app is uninstalled. The server surfaces the collision as the
-operator warning `duplicate_package` in `GET /v1/issues`, including
-whether the members share a signing key or differ. It never hides a
-listing merely because its package is already served by another entry.
-Intra-entry and sibling-repository mirroring stays pruned as described
-above because that duplication is redundant, not because package names
-must be globally unique.
+installed app is uninstalled. A shared package is a legitimate fork,
+not a catalog quality issue, so the health snapshot does not flag it.
+The server never hides a listing merely because its package is already
+served by another entry; intra-entry and sibling-repository mirroring
+stays pruned as described above because that duplication is redundant,
+not because package names must be globally unique.
 
 ### 5.3 Shizuku-permission gate
 
@@ -1511,10 +1510,7 @@ enrich rows from every
 non-excluded row currently carrying `last_error`, quality rows from
 `CatalogHealthCheck` (missing license/description/icon, non-http
 entry or source URL, direct-APK rows without package name or primary
-download, never-checked or twice-window-stale rows, duplicate
-canonical packages across live listings with the same-key,
-different-key, mixed or unknown signing relationship called out,
-primary downloads older
+download, never-checked or twice-window-stale rows, primary downloads older
 than the newest recorded stable version, with prerelease history
 and same-version-name (multi-ABI) rows ignored; the encoding has so
 far only been seen in some Flutter apps; excluded rows are
@@ -1841,8 +1837,8 @@ all environments; Scalar UI is development-only.
   Separate forks may serve the same package and both stay listed. Android
   permits one install per package, and the signing key decides whether an
   install replaces or conflicts; clients resolve installed state by package
-  plus certificate, never by package alone. `duplicate_package` is an
-  operator warning, not a reason to hide a listing automatically.
+  plus certificate, never by package alone. A shared package is not a
+  quality issue and does not hide or merge either listing.
 - Identity survives URL moves: an entry that changes its repo URL keeps
   its row, id, slug, install stats and overrides through adoption, and a
   slug is never minted as `-2` while a live row holds it. Ambiguity

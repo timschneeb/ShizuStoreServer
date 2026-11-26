@@ -169,10 +169,9 @@ installed and which candidate can update it.
 
 Android allows only one installed copy per package. Builds signed with the same
 key replace each other like a normal update; a build signed with a different key
-fails until the user uninstalls the installed app. `GET /v1/issues` reports the
-collision as `duplicate_package` and states whether the members share a signing
-key, use different keys, are mixed, or lack enough signature data to tell. That
-finding is for operator awareness, not a reason to hide one of the entries.
+fails until the user uninstalls the installed app. A shared package is a
+legitimate fork, not a catalog quality issue, so it is not reported in
+`GET /v1/issues`.
 
 TV and Wear builds are dropped when the same package also ships a phone build.
 A package that only ships a TV or Wear build is kept, because then that form

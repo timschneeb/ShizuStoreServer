@@ -202,8 +202,7 @@ away.
 A package name shared with another entry is not a reason to hide either listing.
 Forks may legitimately serve the same package; the client keys details on the
 slug and uses signing keys to resolve which one is installed. Use this workflow
-for abandoned, redundant or broken entries, not for a `duplicate_package`
-quality warning alone.
+for abandoned, redundant or broken entries, not for a shared package alone.
 
 ### Override screenshots for one app
 

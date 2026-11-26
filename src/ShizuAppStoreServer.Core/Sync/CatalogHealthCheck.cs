@@ -25,7 +25,6 @@ public static class CatalogHealthCheck
     public const string NeverChecked = "never_checked";
     public const string StaleCheck = "stale_check";
     public const string BadUrl = "bad_url";
-    public const string DuplicatePackage = "duplicate_package";
     public const string VersionAnomaly = "version_anomaly";
 
     public static async Task<List<QualityIssue>> CheckAsync(
@@ -38,7 +37,6 @@ public static class CatalogHealthCheck
             .ToListAsync(ct);
 
         var issues = new List<QualityIssue>();
-        var published = new List<App>(apps.Count);
         foreach (var app in apps)
         {
             if (app.PublishedAt is null)
@@ -54,8 +52,6 @@ public static class CatalogHealthCheck
 
                 continue;
             }
-
-            published.Add(app);
 
             if (string.IsNullOrWhiteSpace(app.License))
             {
@@ -127,8 +123,6 @@ public static class CatalogHealthCheck
             }
         }
 
-        AddDuplicatePackageIssues(published, issues);
-
         return issues;
     }
 
@@ -143,115 +137,6 @@ public static class CatalogHealthCheck
         var b = right?.Trim() ?? string.Empty;
         return string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
     }
-
-    /// <summary>
-    /// Two live listings sharing a canonical package cannot coexist on a device.
-    /// Every member is reported; the signing relationship tells the operator
-    /// whether one install replaces the other or fails on a signature conflict.
-    /// </summary>
-    private static void AddDuplicatePackageIssues(List<App> apps, List<QualityIssue> issues)
-    {
-        var groups = apps
-            .Where(a => !string.IsNullOrWhiteSpace(a.PackageName))
-            .GroupBy(a => a.PackageName!, StringComparer.OrdinalIgnoreCase)
-            .Where(g => g.Select(a => a.Slug).Distinct(StringComparer.Ordinal).Count() > 1)
-            .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase);
-
-        foreach (var group in groups)
-        {
-            var members = group.OrderBy(a => a.Slug, StringComparer.Ordinal).ToList();
-            var signatureNote = SignatureRelationFor(members, group.Key) switch
-            {
-                SignatureRelation.SameKey =>
-                    " All members share a signing key, so installing one replaces the other.",
-                SignatureRelation.DifferentKeys =>
-                    " Members are signed with different keys, so installing one fails until the other app is uninstalled.",
-                SignatureRelation.Mixed =>
-                    " Members use a mix of shared and different signing keys; installing one may replace or conflict with another.",
-                _ =>
-                    " Signing keys are not known for every member; verify whether an install replaces or conflicts.",
-            };
-            foreach (var app in members)
-            {
-                var others = string.Join(", ", members
-                    .Where(m => m.Slug != app.Slug)
-                    .Select(m => $"'{m.Slug}'"));
-                issues.Add(new QualityIssue(DuplicatePackage, app.Id, app.Slug,
-                    $"Package '{group.Key}' is also listed as {others}.{signatureNote}"));
-            }
-        }
-    }
-
-    private enum SignatureRelation
-    {
-        Unknown,
-        SameKey,
-        DifferentKeys,
-        Mixed,
-    }
-
-    /// <summary>
-    /// Compares the SHA-256 fingerprint sets first, then MD5. Comparing one
-    /// algorithm keeps rows with incomplete metadata from looking like a
-    /// different signing key when their recorded hashes are simply different
-    /// representations of the same certificate.
-    /// </summary>
-    private static SignatureRelation SignatureRelationFor(List<App> members, string packageName)
-    {
-        foreach (var fingerprint in new Func<AppDownload, string?>[]
-                 {
-                     download => download.SigSha256,
-                     download => download.SigMd5,
-                 })
-        {
-            var sets = members
-                .Select(app => DownloadsForPackage(app, packageName)
-                    .SelectMany(download => SplitFingerprints(fingerprint(download)))
-                    .ToHashSet(StringComparer.OrdinalIgnoreCase))
-                .ToList();
-            if (sets.Any(set => set.Count == 0))
-            {
-                continue;
-            }
-
-            var common = new HashSet<string>(sets[0], StringComparer.OrdinalIgnoreCase);
-            foreach (var set in sets.Skip(1))
-            {
-                common.IntersectWith(set);
-            }
-
-            if (common.Count > 0)
-            {
-                return SignatureRelation.SameKey;
-            }
-
-            for (var i = 0; i < sets.Count; i++)
-            {
-                for (var j = i + 1; j < sets.Count; j++)
-                {
-                    if (sets[i].Overlaps(sets[j]))
-                    {
-                        return SignatureRelation.Mixed;
-                    }
-                }
-            }
-
-            return SignatureRelation.DifferentKeys;
-        }
-
-        return SignatureRelation.Unknown;
-    }
-
-    private static IEnumerable<AppDownload> DownloadsForPackage(App app, string packageName) =>
-        app.Downloads.Where(download => string.Equals(
-            download.PackageName ?? app.PackageName,
-            packageName,
-            StringComparison.OrdinalIgnoreCase));
-
-    private static IEnumerable<string> SplitFingerprints(string? value) =>
-        value?.Split(
-            (char[]?)null,
-            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries) ?? [];
 
     private static bool IsHttpUrl(string url) =>
         Uri.TryCreate(url, UriKind.Absolute, out var uri)
