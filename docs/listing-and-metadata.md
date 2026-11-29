@@ -77,6 +77,34 @@ last 14 days, so updates never rank) and an install/star activity sparkline on
 the app detail screen. The install history starts at the first report after
 the feature launched, so early windows can be partial.
 
+## Linking to your app
+
+App links use the catalog slug, not the Android package name or the display
+name:
+
+`https://shizustore.com/apps/{slug}`
+
+The slug is assigned when an entry is first imported from the awesome-shizuku
+list. It is the entry name lowercased, with runs of non-alphanumeric characters
+replaced by `-`. For example, ShizuCallRecorder is listed at
+`https://shizustore.com/apps/shizucallrecorder`. The package name
+`com.kitsumed.shizucallrecorder` is not a slug, and its URL returns 404.
+
+The slug stays with the entry when its name, repository URL, category,
+description or list changes, and the display name read from the APK does not
+affect it. Open your published app on shizustore.com and copy the slug from its
+URL instead of deriving it.
+
+Badge template:
+
+```markdown
+[<img alt="Get it on ShizuStore" src="https://raw.githubusercontent.com/timschneeb/ShizuStore/refs/heads/master/artwork/get-it-on-shizustore.png" height="220">](https://shizustore.com/apps/INSERT_APP_SLUG_HERE)
+```
+
+Replace `INSERT_APP_SLUG_HERE` with the slug from your app's page. The custom
+scheme equivalent is `shizustore://apps/{slug}`. The web link also opens the
+ShizuStore app when it is installed.
+
 ## How the server finds releases
 
 Source selection: an entry can end up with
