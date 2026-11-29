@@ -406,6 +406,36 @@ public sealed class CatalogUpserterTests : IDisposable
     }
 
     [Fact]
+    public async Task SameNameEntriesGetASuffixedSlugAndCatalogIssue()
+    {
+        const string md = """
+            ## Apps
+
+            ### Audio
+
+            * [MicUp](https://github.com/papergray/MicUp) - First mic `MIT`
+            * [MicUp](https://github.com/other/micup) - Second mic `MIT`
+            """;
+
+        var counts = await Upserter().UpsertAsync(
+            [new AwesomeListParser().Parse(md, "main")], new Dictionary<string, EntryHistory>(), T0);
+
+        Assert.Equal(2, counts.Added);
+        Assert.NotNull(await _db.Apps.SingleOrDefaultAsync(a => a.Slug == "micup"));
+        Assert.NotNull(await _db.Apps.SingleOrDefaultAsync(a => a.Slug == "micup-2"));
+        var warning = Assert.Single(counts.Warnings, w => w.Rule == "slug_collision");
+        Assert.Equal("micup-2", warning.Slug);
+        Assert.Contains("https://github.com/other/micup", warning.Message);
+
+        // The collision is a standing condition, not just a first-import event.
+        _db.ChangeTracker.Clear();
+        var again = await Upserter().UpsertAsync(
+            [new AwesomeListParser().Parse(md, "main")], new Dictionary<string, EntryHistory>(), T1);
+        var repeated = Assert.Single(again.Warnings, w => w.Rule == "slug_collision");
+        Assert.Equal("micup-2", repeated.Slug);
+    }
+
+    [Fact]
     public async Task StaleWithInstallsRetiresAndKeepsHistory()
     {
         var before = await SeedMicUpWithStats();

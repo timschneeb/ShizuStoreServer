@@ -624,18 +624,26 @@ bundle` is rebuilt per deploy, never committed.
   catalog issue (§7.1). A new entry whose slug is still held by a live
   root row that left the parse is skipped, so the owner keeps its slug
   and no `-2` row appears; that `slug_clash` is recorded as a catalog
-  issue too. An entry that keeps its URL but switches listing (main to
-  `closed_source` or back) is neither a delete nor a clash: it reuses
-  its row, flips the row's `listing` and keeps id, slug, install stats
-  and `app_overrides`, and records a tombstone for the listing it left
-  so clients scoped to that listing drop it (§8 hides that tombstone
+  issue too. Two entries that are live at the same time may share a
+  name: the entry already holding the unsuffixed slug keeps it, later
+  ones import under the next free suffix (`-2`, `-3`, ...). A row that
+  uses a suffix because its name is already taken records a
+  `slug_collision` catalog issue naming the owner. The warning repeats
+  while the collision lasts, so the issue remains visible until one row
+  leaves the list. An entry whose own name naturally ends in a number is
+  not a collision when its base slug already carries that suffix. An
+  entry that keeps its URL but switches listing (main to `closed_source`
+  or back) is neither a delete nor a clash: it reuses its row, flips the
+  row's `listing` and keeps id, slug, install stats and `app_overrides`,
+  and records a tombstone for the listing it left so clients scoped to
+  that listing drop it (§8 hides that tombstone
   from clients that also follow the new listing, who receive the moved
   row itself). A move into `closed_source` also drops the AI usage
   report of the moved row and of its variants (§5.4): it describes a
   source revision the entry no longer publishes, and those rows read as
   never analyzed afterwards. Variants follow their root's listing in the
   same pass.
-   Slug suffixes remain only for same-pass duplicates, category
+   Slug suffixes also apply to same-pass duplicates, category
    slugs, variant slugs, parser collisions and retired rows (`-retired`).
    A stale root with install history (`install_count > 0` or any install
    day rows) is never hard-deleted: it is retired instead, keeping its id,
@@ -1505,8 +1513,8 @@ exception clears the change tracker and closes the run as
 
 Each successful pass replaces the snapshot: parse rows from this
 pass's warnings (README plus `ARCHIVED.md`), catalog rows from the
-upserter's identity warnings (`ambiguous_identity`, `slug_clash`, §4),
-enrich rows from every
+upserter's identity warnings (`ambiguous_identity`, `slug_clash`,
+`slug_collision`, §4), enrich rows from every
 non-excluded row currently carrying `last_error`, quality rows from
 `CatalogHealthCheck` (missing license/description/icon, non-http
 entry or source URL, direct-APK rows without package name or primary

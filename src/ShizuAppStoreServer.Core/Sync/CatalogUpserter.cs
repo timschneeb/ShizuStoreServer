@@ -40,8 +40,9 @@ public sealed record UpsertCounts(
 /// otherwise).</item>
 /// <item>When no adoption applies and the parsed slug is taken by a row whose
 /// URL vanished, the existing row is kept and the new entry is skipped with a
-/// <see cref="IssueKind.Catalog"/> warning. Slugs are only suffixed for
-/// collisions inside one pass, category slugs, variant slugs and the parser's
+/// <see cref="IssueKind.Catalog"/> warning. A live collision takes the next
+/// free suffix and is reported as a <c>slug_collision</c> catalog warning;
+/// suffixes also cover category slugs, variant slugs and the parser's
 /// per-document dedupe.</item>
 /// <item>Rows whose <c>(url, category)</c> pair vanished from the parse and
 /// hold no install history are hard-deleted, and a <see cref="RemovedApp"/>
@@ -787,6 +788,8 @@ public sealed class CatalogUpserter(ShizuDbContext db)
         };
 
         history.TryGetValue(entry.Url, out var h);
+        var baseSlug = Slug.Slugify(entry.Name);
+        var created = false;
 
         // URL-change adoption runs before the clash guard: a rename that also
         // moved the repo keeps the row, its slug, its stats and its overrides.
@@ -856,6 +859,7 @@ public sealed class CatalogUpserter(ShizuDbContext db)
             };
             apps.Add(match);
             db.Apps.Add(match);
+            created = true;
             added++;
 
             // Resurrection: the slug is live again, so a tombstone from an
@@ -1009,6 +1013,17 @@ public sealed class CatalogUpserter(ShizuDbContext db)
             }
         }
 
+        var slugOwner = FindLiveSlugOwner(apps, parsedUrls, match, baseSlug);
+        if (match.Slug != baseSlug && (created || entry.Slug != baseSlug || slugOwner is not null))
+        {
+            var reason = slugOwner is null
+                ? $"'{baseSlug}' is already in use"
+                : $"'{baseSlug}' is held by '{slugOwner.Name}' ({slugOwner.Url})";
+            warnings.Add(new CatalogWarning(
+                "slug_collision", match.Id == 0 ? null : match.Id, match.Slug,
+                $"Entry '{entry.Name}' ({entry.Url}) uses slug '{match.Slug}' because {reason}."));
+        }
+
         parsedKeys.Add((listing, match.Url, ParsedCategoryKey(category)));
 
         foreach (var child in entry.Children)
@@ -1078,6 +1093,18 @@ public sealed class CatalogUpserter(ShizuDbContext db)
     /// </summary>
     private static App? FindSlugClash(List<App> apps, HashSet<(Listing, string)> parsedUrls, string slug) =>
         apps.FirstOrDefault(a => a.Id != 0 && a.Slug == slug && !parsedUrls.Contains((a.Listing, a.Url)));
+
+    /// <summary>
+    /// The live row currently on the list that owns the unsuffixed slug, if
+    /// any. A row that left the parse does not count: it is about to be
+    /// deleted or retired, which frees the name again.
+    /// </summary>
+    private static App? FindLiveSlugOwner(
+        List<App> apps, HashSet<(Listing, string)> parsedUrls, App self, string slug) =>
+        apps.FirstOrDefault(a => !ReferenceEquals(a, self)
+            && a.Slug == slug
+            && !a.Retired
+            && parsedUrls.Contains((a.Listing, a.Url)));
 
     /// <summary>
     /// Listing move: exactly one root row of another listing carries this URL

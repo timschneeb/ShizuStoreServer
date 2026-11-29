@@ -143,6 +143,33 @@ public sealed class SyncIssueSnapshotTests : IDisposable
     }
 
     [Fact]
+    public async Task SameNameEntriesWriteSlugCollisionCatalogIssue()
+    {
+        if (!InitRepo())
+        {
+            return;
+        }
+
+        const string duplicateNames = """
+            # Test list
+
+            ## Apps
+
+            ### Audio
+
+            * [Tuner](https://github.com/acme/tuner) - First tuner `GPL-3.0`
+            * [Tuner](https://github.com/other/tuner) - Second tuner `GPL-3.0`
+            """;
+        Commit("2026-01-05T10:00:00+00:00", ("README.md", duplicateNames));
+        var result = await Service().RunAsync("scheduled", fullRecheck: false, T0);
+
+        Assert.Null(result.Error);
+        var issue = Assert.Single(_db.SyncIssues.Where(i => i.Kind == IssueKind.Catalog));
+        Assert.Equal("slug_collision", issue.Rule);
+        Assert.Equal("tuner-2", issue.Slug);
+    }
+
+    [Fact]
     public async Task StaleDeleteWithInstallsWritesNoCatalogIssue()
     {
         if (!InitRepo())
