@@ -324,7 +324,7 @@ public sealed class UsageAnalysisRunnerTests : IDisposable
     {
         var cost = UsageAnalysisRunner.ComputeCost(1_000_000, 250_000, 100_000, _options);
 
-        // 750k uncached * 0.14 + 250k cached * 0.0028 + 100k output * 0.28, per million.
-        Assert.Equal(0.1337m, cost);
+        // 750k uncached * 0.07 + 250k cached * 0.002 + 100k output * 0.35, per million.
+        Assert.Equal(0.088m, cost);
     }
 }

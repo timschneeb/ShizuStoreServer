@@ -1803,8 +1803,8 @@ all environments; Scalar UI is development-only.
 | `Enrichment:GitHubToken` / `GitLabToken` | `null` (+ `SHIZU_GITHUB_TOKEN` / `SHIZU_GITLAB_TOKEN` env fallback) | Release-API auth/rate limits |
 | `UsageAnalysis:Enabled` | `false` | Master switch for AI source analysis; off leaves the queue and worker idle |
 | `UsageAnalysis:BaseUrl` | `https://opencode.ai/zen/go/v1` | OpenAI-compatible chat completions base URL |
-| `UsageAnalysis:Model` | `mimo-v2.6-flash` | Model id (opencode Go also serves `mimo-v2.6-pro`) |
-| `UsageAnalysis:Protocol` | `chat` | Wire protocol for the model: `chat` for `/chat/completions` or `responses` for the Responses API; responses requests set `store: false` because the endpoint does not retain responses |
+| `UsageAnalysis:Model` | `muse-ember-1.1` | Model id |
+| `UsageAnalysis:Protocol` | `responses` | Wire protocol for the model: `chat` for `/chat/completions` or `responses` for the Responses API; responses requests set `store: false` because the endpoint does not retain responses |
 | `SHIZU_USAGE_ANALYSIS_KEY` | `null` | Bearer key for the analyzer (env only, like the forge tokens) |
 | `UsageAnalysis:UserAgent` / `PromptVersion` / `AnalysisVersion` | `ShizuStoreAnalyzer/1.0` / `1` / `1` | Request identity and generation markers |
 | `UsageAnalysis:MaxToolSteps` / `MaxReadLines` / `MaxSearchResults` / `MaxFileBytes` | `400` / `250` / `60` / `512KB` | Agent tool caps; the step cap is a sanity limit, not the stopping rule |
@@ -1813,7 +1813,7 @@ all environments; Scalar UI is development-only.
 | `UsageAnalysis:MaxOutputTokens` | `8192` | Output cap per model call; reasoning tokens count against it |
 | `UsageAnalysis:CloneTimeout` / `RequestTimeout` / `RunTimeout` | `3min` / `3min` / `10min` | Clone, per-request and whole-run budgets |
 | `UsageAnalysis:MaxParallelism` / `MaxRunsPerDay` / `MonthlyBudgetUsd` | `3` / `100` / `20` | Concurrency and spend guards |
-| `UsageAnalysis:InputPricePerMillion` / `CachedInputPricePerMillion` / `OutputPricePerMillion` | `0.14` / `0.0028` / `0.28` | Cost table for recorded usage |
+| `UsageAnalysis:InputPricePerMillion` / `CachedInputPricePerMillion` / `OutputPricePerMillion` | `0.07` / `0.002` / `0.35` | Cost table for recorded usage |
 | `UsageAnalysis:RetryMaxAttempts` / `RetryBackoff` | `3` / `30min` | Failure retry policy |
 | `UsageAnalysis:SnapshotRoot` / `PollInterval` | `null` (temp) / `10s` | Checkout location and worker idle poll |
 | `UsageAnalysis:LogPath` / `LogRetention` / `MaxTranscriptToolResultChars` | `usage-logs` / `24h` / `20000` | Per-run JSON+HTML transcript directory (null disables), retention window (null keeps transcripts forever) and tool-result truncation (0 keeps everything) |

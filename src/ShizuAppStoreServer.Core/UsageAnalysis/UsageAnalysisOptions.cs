@@ -18,15 +18,15 @@ public sealed class UsageAnalysisOptions
     /// </summary>
     public string BaseUrl { get; set; } = "https://opencode.ai/zen/go/v1";
 
-    /// <summary>Model id; the Go catalog exposes <c>mimo-v2.6-flash</c> and <c>mimo-v2.6-pro</c>.</summary>
-    public string Model { get; set; } = "mimo-v2.6-flash";
+    /// <summary>Model id; the Go catalog serves <c>muse-ember-1.1</c>.</summary>
+    public string Model { get; set; } = "muse-ember-1.1";
 
     /// <summary>
     /// Wire protocol for the model: <c>chat</c> for <c>/chat/completions</c> or
     /// <c>responses</c> for <c>/responses</c>. Some catalog models, such as
-    /// <c>muse-spark-1.3-contributor</c>, only speak the Responses API.
+    /// <c>muse-ember-1.1</c>, only speak the Responses API.
     /// </summary>
-    public string Protocol { get; set; } = "chat";
+    public string Protocol { get; set; } = "responses";
 
     /// <summary>API key for the endpoint. Never logged.</summary>
     public string? ApiKey { get; set; }
@@ -112,14 +112,14 @@ public sealed class UsageAnalysisOptions
     /// </summary>
     public decimal MonthlyBudgetUsd { get; set; } = 20m;
 
-    /// <summary>Price per 1M uncached input tokens (default: MiMo-V2.6-Flash).</summary>
-    public decimal InputPricePerMillion { get; set; } = 0.14m;
+    /// <summary>Price per 1M uncached input tokens (default: Muse Ember 1.1).</summary>
+    public decimal InputPricePerMillion { get; set; } = 0.07m;
 
-    /// <summary>Price per 1M cached input tokens (default: MiMo-V2.6-Flash).</summary>
-    public decimal CachedInputPricePerMillion { get; set; } = 0.0028m;
+    /// <summary>Price per 1M cached input tokens (default: Muse Ember 1.1).</summary>
+    public decimal CachedInputPricePerMillion { get; set; } = 0.002m;
 
-    /// <summary>Price per 1M output tokens (default: MiMo-V2.6-Flash).</summary>
-    public decimal OutputPricePerMillion { get; set; } = 0.28m;
+    /// <summary>Price per 1M output tokens (default: Muse Ember 1.1).</summary>
+    public decimal OutputPricePerMillion { get; set; } = 0.35m;
 
     /// <summary>Attempts before a run is parked as failed.</summary>
      /// <summary>Attempts before a run is parked as failed.</summary>
