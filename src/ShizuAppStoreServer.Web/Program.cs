@@ -148,14 +148,19 @@ if (metricsOptions.Enabled && !string.IsNullOrEmpty(metricsToken))
         }));
 }
 
-// Public storefront: same-origin scripts only. Inline styles stay allowed
-// because mdui sets style attributes for ripple and layout.
+// Public storefront: same-origin scripts only. The nonce lets Cloudflare
+// stamp JavaScript Detections; the static GTM hash keeps output-cached HTML
+// valid. Inline styles stay allowed because mdui sets style attributes for
+// ripple and layout.
 app.Use(async (context, next) =>
 {
     context.Response.Headers.ContentSecurityPolicy =
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
-        "img-src 'self' https: data:; font-src 'self' data:; form-action 'self'; " +
-        "base-uri 'none'; frame-ancestors 'none'";
+        "default-src 'self'; script-src 'self' 'nonce-" + CspNonce.Create() + "' " +
+        GoogleTagManager.CspSource + " https://www.googletagmanager.com; " +
+        "connect-src 'self' https://www.googletagmanager.com https://*.google-analytics.com " +
+        "https://*.analytics.google.com https://*.google.com; " +
+        "style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; " +
+        "font-src 'self' data:; form-action 'self'; base-uri 'none'; frame-ancestors 'none'";
     context.Response.Headers.XContentTypeOptions = "nosniff";
     await next(context);
 });

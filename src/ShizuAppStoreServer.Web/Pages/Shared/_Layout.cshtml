@@ -3,6 +3,11 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="google-adsense-account" content="ca-pub-4441623395753011" />
+    <!-- Google Tag Manager -->
+    <script async src="https://www.googletagmanager.com/gtm.js?id=@GoogleTagManager.ContainerId"></script>
+    <script>@Html.Raw(GoogleTagManager.BootstrapScript)</script>
+    <!-- End Google Tag Manager -->
     <title>@(ViewData["Title"] is string title && title.Length > 0 ? $"{title} - ShizuStore" : "ShizuStore")</title>
     @if (ViewData["Description"] is string description && description.Length > 0)
     {

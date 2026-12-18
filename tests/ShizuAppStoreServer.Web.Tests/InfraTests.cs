@@ -1,7 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using ShizuAppStoreServer.Core.Data;
+using ShizuAppStoreServer.Web.Tracking;
 
 namespace ShizuAppStoreServer.Web.Tests;
 
@@ -31,6 +35,8 @@ public sealed class InfraTests(WebAppFactory factory) : IClassFixture<WebAppFact
         Assert.Contains("id=\"i-download\"", html);
         Assert.Contains(WebAppFactory.ApkUrl, html);
         Assert.Contains("href=\"/privacy\"", html);
+        Assert.Contains("https://www.googletagmanager.com/gtm.js?id=GTM-KVHJFMJT", html);
+        Assert.Contains("<meta name=\"google-adsense-account\" content=\"ca-pub-4441623395753011\"", html);
         Assert.Contains("<meta property=\"og:site_name\" content=\"ShizuStore\"", html);
         Assert.Contains("property=\"og:image\" content=\"https://shizustore.com/apple-touch-icon.png\"", html);
         Assert.Contains("max-age=300", response.Headers.CacheControl?.ToString());
@@ -45,8 +51,36 @@ public sealed class InfraTests(WebAppFactory factory) : IClassFixture<WebAppFact
 
         var csp = response.Headers.GetValues("Content-Security-Policy").Single();
         Assert.Contains("default-src 'self'", csp);
+        Assert.Contains(GoogleTagManager.CspSource, csp);
+        var nonce = Regex.Match(csp, "'nonce-([^']+)'");
+        Assert.True(nonce.Success, "CSP did not include a nonce source.");
+        Assert.Equal(24, nonce.Groups[1].Value.Length);
+        Assert.Contains("https://www.googletagmanager.com", csp);
+        Assert.Contains("https://*.google-analytics.com", csp);
         Assert.Contains("frame-ancestors 'none'", csp);
         Assert.Equal("nosniff", response.Headers.GetValues("X-Content-Type-Options").Single());
+    }
+
+    [Fact]
+    public async Task RenderedGtmBootstrap_MatchesCspHash()
+    {
+        await factory.ResetAsync(_ => { });
+
+        var response = await factory.NewClient().GetAsync("/");
+        var html = await response.Content.ReadAsStringAsync();
+
+        const string marker = "window.dataLayer = window.dataLayer || [];";
+        var start = html.IndexOf(marker, StringComparison.Ordinal);
+        Assert.True(start >= 0, "GTM bootstrap script was not rendered.");
+
+        var end = html.IndexOf("</script>", start, StringComparison.Ordinal);
+        Assert.True(end > start, "GTM bootstrap script was not closed.");
+
+        var hash = Convert.ToBase64String(
+            SHA256.HashData(Encoding.UTF8.GetBytes(html[start..end])));
+        var csp = response.Headers.GetValues("Content-Security-Policy").Single();
+
+        Assert.Contains($"'sha256-{hash}'", csp);
     }
 
     [Fact]
@@ -60,6 +94,8 @@ public sealed class InfraTests(WebAppFactory factory) : IClassFixture<WebAppFact
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Contains("<h1>Privacy policy</h1>", html);
         Assert.Contains("no user accounts", html);
+        Assert.Contains("Google Analytics", html);
+        Assert.Contains("analytics cookies", html);
         Assert.Contains("Cloudflare", html);
     }
 

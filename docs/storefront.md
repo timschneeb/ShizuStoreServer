@@ -59,8 +59,13 @@ drawables); the `/apps` filter chips and their menus additionally use a
 vendored Material Symbols Rounded subset (`wwwroot/lib/material-symbols`,
 Apache-2.0) for the glyphs the sprite does not carry. mdui (Material Design 3
 web components,
-MIT) is vendored under `wwwroot/lib/mdui`, so no CDN and no inline script are
-needed; the CSP allows inline styles because mdui sets style attributes. The
+MIT) is vendored under `wwwroot/lib/mdui`, so the UI needs no CDN. Every page
+loads Google Tag Manager container `GTM-KVHJFMJT` for Google Analytics 4; its
+inline bootstrap is allowed by a SHA-256 CSP hash, while a per-response CSP
+nonce lets Cloudflare stamp its injected JavaScript Detections script. The
+CSP's `connect-src` allows the Google Analytics endpoints. The layout also
+carries the Google AdSense account meta tag `ca-pub-4441623395753011`. The CSP allows
+inline styles because mdui sets style attributes. The
 site header is an `mdui-top-app-bar` with `scroll-behavior="elevate"`, kept
 sticky via `site.css` so it gains the material shadow once scrolled; its nav
 holds the Apps link as a text `mdui-button` and a GitHub icon button to the
